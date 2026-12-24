@@ -1,13 +1,13 @@
-CLASS zcl_abgagt_cf_edit DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS zcl_abgagt_ci_cf_edit DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
     INTERFACES if_oo_adt_classrun.
 ENDCLASS.
-CLASS zcl_abgagt_cf_edit IMPLEMENTATION.
+CLASS zcl_abgagt_ci_cf_edit IMPLEMENTATION.
   METHOD if_oo_adt_classrun~main.
-    CONSTANTS lc_class_name TYPE seoclsname VALUE 'ZCL_ABGAGT_CF_STATE'.
+    CONSTANTS lc_class_name TYPE seoclsname VALUE 'ZCL_ABGAGT_CI_CF_STATE'.
     SELECT SINGLE devclass FROM tadir WHERE pgmid = 'R3TR' AND object = 'CLAS'
       AND obj_name = @lc_class_name INTO @DATA(lv_package).
-    IF sy-subrc <> 0 OR lv_package <> '$ABGABT_PULL_TEST'.
+    IF sy-subrc <> 0 OR lv_package <> '$ABGAGT_CF_TEST'.
       out->write( `CF_EDIT_ERROR: unexpected fixture package` ). RETURN.
     ENDIF.
     AUTHORITY-CHECK OBJECT 'S_DEVELOP' ID 'DEVCLASS' FIELD lv_package
