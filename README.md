@@ -10,7 +10,7 @@ Install only this bundle in `$ABGAGT_CF_TEST` (separate from the existing pull-t
 |---|---|
 | `ZCL_ABGAGT_CI_CF_STATE` | Dedicated class with a version-returning method |
 | `ZIF_ABGAGT_CI_CF_STATE` | Dedicated interface with a version constant |
-| `ZABGAGT_CI_CF_STATE` | Canonical three-field table, no business data |
+| `ZABGAGT_CI_CF_ST` | Canonical three-field table, no business data |
 | `ZCL_ABGAGT_CI_CF_EDIT` | Scoped SAP-edit helper for the dedicated class |
 
 `ZCL_ABGAGT_CI_CF_EDIT` changes only the class fixture's `GET_VERSION` method. It checks the package, development authorization and source marker, and never writes checkpoint records. Its execution requires explicit authorization; do not run it against unknown objects.
