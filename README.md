@@ -4,16 +4,16 @@ Dedicated fixtures for `npm run test:conflict` and the conflict-detection group 
 
 ## Objects
 
-Install only this bundle in `$ABGABT_PULL_TEST` (the spelling is intentional):
+Install only this bundle in `$ABGAGT_CF_TEST` (separate from the existing pull-test package):
 
 | Object | Purpose |
 |---|---|
-| `ZCL_ABGAGT_CF_STATE` | Dedicated class with a version-returning method |
-| `ZIF_ABGAGT_CF_STATE` | Dedicated interface with a version constant |
-| `ZABGAGT_CF_STATE` | Canonical three-field table, no business data |
-| `ZCL_ABGAGT_CF_EDIT` | Scoped SAP-edit helper for the dedicated class |
+| `ZCL_ABGAGT_CI_CF_STATE` | Dedicated class with a version-returning method |
+| `ZIF_ABGAGT_CI_CF_STATE` | Dedicated interface with a version constant |
+| `ZABGAGT_CI_CF_STATE` | Canonical three-field table, no business data |
+| `ZCL_ABGAGT_CI_CF_EDIT` | Scoped SAP-edit helper for the dedicated class |
 
-`ZCL_ABGAGT_CF_EDIT` changes only the class fixture's `GET_VERSION` method. It checks the package, development authorization and source marker, and never writes checkpoint records. Its execution requires explicit authorization; do not run it against unknown objects.
+`ZCL_ABGAGT_CI_CF_EDIT` changes only the class fixture's `GET_VERSION` method. It checks the package, development authorization and source marker, and never writes checkpoint records. Its execution requires explicit authorization; do not run it against unknown objects.
 
 ## Refs
 
