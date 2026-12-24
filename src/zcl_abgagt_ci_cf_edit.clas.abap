@@ -14,45 +14,66 @@ CLASS zcl_abgagt_ci_cf_edit IMPLEMENTATION.
       ID 'OBJTYPE' FIELD 'CLAS' ID 'OBJNAME' FIELD lc_class_name
       ID 'P_GROUP' DUMMY ID 'ACTVT' FIELD '02'.
     IF sy-subrc <> 0. out->write( `CF_EDIT_ERROR: not authorized` ). RETURN. ENDIF.
-    DATA(ls_method_key) = VALUE seocpdkey( clsname = lc_class_name cpdname = 'GET_VERSION' ).
-    cl_oo_classname_service=>get_method_include(
-      EXPORTING mtdkey = ls_method_key RECEIVING result = DATA(lv_method_include)
-      EXCEPTIONS OTHERS = 1 ).
-    IF sy-subrc <> 0. out->write( `CF_EDIT_ERROR: no method include` ). RETURN. ENDIF.
-    DATA lt_original TYPE STANDARD TABLE OF string WITH EMPTY KEY.
-    READ REPORT lv_method_include INTO lt_original STATE 'A'.
-    IF sy-subrc <> 0 OR lines( lt_original ) > 20.
-      out->write( `CF_EDIT_ERROR: unexpected method source` ). RETURN.
-    ENDIF.
-    DATA(lv_marker) = abap_false.
-    DATA(lv_changed) = 0.
-    DATA lt_replacement TYPE STANDARD TABLE OF string WITH EMPTY KEY.
-    LOOP AT lt_original INTO DATA(lv_line).
-      IF lv_line CS 'CF_COMMAND_FIXTURE'. lv_marker = abap_true. ENDIF.
-      IF matches( val = lv_line pcre = '(?i)\A\s*rv_version\s*=\s*`(BASE|GIT)`\.\s*\z' ).
-        lv_line = '    rv_version = `LOCAL`.'. lv_changed += 1.
-      ENDIF.
-      APPEND lv_line TO lt_replacement.
-    ENDLOOP.
-    IF lv_marker <> abap_true OR lv_changed <> 1.
-      out->write( `CF_EDIT_ERROR: unrecognized fixture method` ). RETURN.
-    ENDIF.
-    INSERT REPORT lv_method_include FROM lt_replacement STATE 'A'.
-    IF sy-subrc <> 0. out->write( `CF_EDIT_ERROR: source write failed` ). RETURN. ENDIF.
-    DATA(lv_pool) = cl_oo_classname_service=>get_classpool_name( lc_class_name ).
-    IF lv_pool IS INITIAL. out->write( `CF_EDIT_ERROR: missing class pool` ). RETURN. ENDIF.
-    DATA lv_message TYPE string.
-    DATA lv_error_line TYPE i.
-    DATA lv_word TYPE string.
-    GENERATE REPORT lv_pool MESSAGE lv_message LINE lv_error_line WORD lv_word.
-    IF sy-subrc <> 0.
-      INSERT REPORT lv_method_include FROM lt_original STATE 'A'.
-      IF sy-subrc <> 0. out->write( `CF_EDIT_ERROR: original source restoration failed` ). RETURN. ENDIF.
-      GENERATE REPORT lv_pool.
-      IF sy-subrc <> 0. out->write( `CF_EDIT_ERROR: original class generation failed` ). RETURN. ENDIF.
-      out->write( |CF_EDIT_ERROR: { lv_message } at { lv_error_line } word { lv_word }; original source restored| ). RETURN.
-    ENDIF.
-    COMMIT WORK AND WAIT.
+    DATA lo_factory TYPE REF TO object.
+    DATA lo_class_source TYPE REF TO object.
+    DATA lt_original TYPE rswsourcet.
+    DATA lt_replacement TYPE rswsourcet.
+    DATA lv_locked TYPE abap_bool.
+    TRY.
+        CALL METHOD ('CL_OO_FACTORY')=>('CREATE_INSTANCE')
+          RECEIVING result = lo_factory.
+        CALL METHOD lo_factory->('CREATE_CLIF_SOURCE')
+          EXPORTING clif_name = lc_class_name version = 'A'
+          RECEIVING result = lo_class_source.
+        CALL METHOD lo_class_source->('LOCK').
+        lv_locked = abap_true.
+        CALL METHOD lo_class_source->('GET_SOURCE')
+          IMPORTING source = lt_original.
+        IF lines( lt_original ) > 50 OR
+           concat_lines_of( table = lt_original ) NS 'CF_COMMAND_FIXTURE' OR
+           to_upper( concat_lines_of( table = lt_original ) ) NS 'GET_VERSION'.
+          CALL METHOD lo_class_source->('UNLOCK').
+          out->write( `CF_EDIT_ERROR: unexpected class source` ). RETURN.
+        ENDIF.
+        DATA(lv_changed) = 0.
+        LOOP AT lt_original INTO DATA(lv_line).
+          IF matches( val = lv_line pcre = '(?i)\A\s*rv_version\s*=\s*`(BASE|GIT)`\.\s*\z' ).
+            lv_line = '    rv_version = `LOCAL`.'. lv_changed += 1.
+          ENDIF.
+          APPEND lv_line TO lt_replacement.
+        ENDLOOP.
+        IF lv_changed <> 1.
+          CALL METHOD lo_class_source->('UNLOCK').
+          out->write( `CF_EDIT_ERROR: unrecognized fixture method` ). RETURN.
+        ENDIF.
+        CALL METHOD lo_class_source->('SET_SOURCE')
+          EXPORTING source = lt_replacement.
+        CALL METHOD lo_class_source->('SAVE').
+        " Standard activation reads persisted source in another work process.
+        COMMIT WORK AND WAIT.
+        CALL METHOD lo_class_source->('UNLOCK').
+        lv_locked = abap_false.
+        " Activate only this owned class, not a global queue.
+        DATA lt_activation TYPE STANDARD TABLE OF dwinactiv WITH EMPTY KEY.
+        lt_activation = VALUE #( ( object = 'CLAS' obj_name = lc_class_name ) ).
+        CALL FUNCTION 'RS_WORKING_OBJECTS_ACTIVATE'
+          EXPORTING activate_ddic_objects = abap_false
+                    with_popup = abap_false ui_decoupled = abap_true
+          TABLES objects = lt_activation
+          EXCEPTIONS excecution_error = 1 cancelled = 2 insert_into_corr_error = 3 OTHERS = 4.
+        IF sy-subrc <> 0.
+          out->write( `CF_EDIT_ERROR: class activation failed; owned fixture cleanup required` ). RETURN.
+        ENDIF.
+        COMMIT WORK AND WAIT.
+        " The runner verifies active source in a new request; this LUW can retain old source.
+        out->write( `CF_EDIT_API_SAVED` ).
+      CATCH cx_root.
+        ROLLBACK WORK.
+        IF lv_locked = abap_true.
+          CALL METHOD lo_class_source->('UNLOCK').
+        ENDIF.
+        out->write( `CF_EDIT_ERROR: class-source update failed` ). RETURN.
+    ENDTRY.
     out->write( `CF_EDIT_OK` ).
   ENDMETHOD.
 ENDCLASS.
