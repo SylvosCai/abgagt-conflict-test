@@ -5,6 +5,7 @@ ENDCLASS.
 CLASS zcl_abgagt_cf_state IMPLEMENTATION.
   METHOD get_version.
     " CF_COMMAND_FIXTURE: only the conflict runner owns this method.
-    rv_version = `BASE`.
+    DATA missing TYPE zabgagt_cf_missing_type.
+    rv_version = `PARTIAL`.
   ENDMETHOD.
 ENDCLASS.
