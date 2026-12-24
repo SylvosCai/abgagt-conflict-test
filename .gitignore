@@ -1,0 +1,5 @@
+.abapGitAgent
+.abapgit-agent.json
+node_modules/
+reports/
+.pi/
