@@ -1,6 +1,6 @@
 # abapGit Agent conflict test fixtures
 
-Dedicated fixtures for `npm run test:conflict` and the conflict-detection group in `npm run test:all` in [I045696/abapgit-agent](https://github.tools.sap/I045696/abapgit-agent).
+Dedicated fixtures for `npm run test:conflict` and the conflict-detection group in `npm run test:all` in [abapgit-agent](https://github.com/SylvosCai/abapgit-agent).
 
 ## Objects
 
